@@ -1,0 +1,709 @@
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GamerHUB // Core Operating Terminal</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- CONFIGURACIÓN DE VARIABLES INDUSTRIALES --- */
+        :root {
+            --bg-absolute: #030306; /* Negro profundo para contraste crítico */
+            --bg-panel: #0b0c12;
+            --bg-module: #11121a;
+            
+            /* Acentuación Quirúrgica del Sistema */
+            --telemetry-cyan: #00bfff; /* Azul eléctrico */
+            --neon-purple: #bc13fe;    /* Morado neón */
+            --system-green: #00ff66;   /* Verde vibrante */
+            --border-muted: rgba(0, 191, 255, 0.12);
+            
+            /* Tipografías */
+            --font-tech: 'Space Grotesk', sans-serif;
+            --font-data: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-absolute);
+            color: #d1d5db;
+            font-family: var(--font-tech);
+            min-height: 100vh;
+            overflow-x: hidden;
+            letter-spacing: -0.01em;
+            
+            /* Rejilla estructural técnica y micro-barras de escaneo */
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 191, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(rgba(3, 3, 6, 0.85) 50%, rgba(1, 1, 3, 0.98) 50%);
+            background-size: 32px 32px, 100% 4px;
+        }
+
+        /* --- CONTENEDOR MAESTRO DE CALIBRACIÓN (HUD) --- */
+        #hud-frame {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            padding: 130px 3rem 4rem 3rem;
+        }
+
+        /* Esquinas de calibración óptica */
+        #hud-frame::before, #hud-frame::after {
+            content: ''; position: fixed; width: 18px; height: 18px; z-index: 2000; pointer-events: none;
+        }
+        #hud-frame::before { top: 25px; left: 25px; border-top: 2px solid var(--telemetry-cyan); border-left: 2px solid var(--telemetry-cyan); }
+        #hud-frame::after { bottom: 25px; right: 25px; border-bottom: 2px solid var(--telemetry-cyan); border-right: 2px solid var(--telemetry-cyan); }
+
+        /* --- PANEL DE CONTROL SUPERIOR (HEADER) --- */
+        header {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 85px;
+            background: rgba(3, 3, 6, 0.93);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-muted);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 4rem; z-index: 1000;
+        }
+
+        .brand-container {
+            display: flex; align-items: center; gap: 14px; cursor: pointer;
+        }
+
+        .brand-title {
+            font-weight: 700; font-size: 1.7rem; letter-spacing: 3px; color: #fff;
+        }
+
+        .brand-title span { 
+            color: var(--neon-purple); 
+            text-shadow: 0 0 10px rgba(188, 19, 254, 0.5);
+        }
+
+        .system-status {
+            font-family: var(--font-data); font-size: 0.65rem; color: var(--system-green);
+            background: rgba(0, 255, 102, 0.04); padding: 4px 12px; border: 1px solid rgba(0, 255, 102, 0.18);
+            letter-spacing: 1px;
+        }
+
+        /* Gatillo del Catálogo */
+        .catalog-trigger {
+            width: 48px; height: 48px; border: 1px solid var(--border-muted);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+            cursor: pointer; transition: all 0.25s ease;
+        }
+        
+        .catalog-trigger:hover { 
+            border-color: var(--telemetry-cyan); 
+            background: rgba(0, 191, 255, 0.05);
+        }
+
+        .trigger-line { width: 24px; height: 1px; background-color: #fff; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .catalog-trigger.active .trigger-line:nth-child(1) { transform: translateY(3.5px) rotate(45deg); background-color: var(--telemetry-cyan); }
+        .catalog-trigger.active .trigger-line:nth-child(2) { transform: translateY(-3.5px) rotate(-45deg); background-color: var(--telemetry-cyan); }
+
+        /* --- SIDEBAR LATERAL (CATÁLOGOS) --- */
+        .catalog-sidebar {
+            position: fixed; top: 85px; right: -100%; width: 440px; height: calc(100vh - 85px);
+            background: rgba(7, 8, 12, 0.98); border-left: 1px solid var(--border-muted);
+            padding: 4rem 3rem; transition: right 0.45s cubic-bezier(0.16, 1, 0.3, 1); z-index: 999;
+            display: flex; flex-direction: column; gap: 1.2rem;
+            box-shadow: -20px 0 40px rgba(0,0,0,0.5);
+        }
+        .catalog-sidebar.open { right: 0; }
+
+        .sidebar-meta-text {
+            font-family: var(--font-data); font-size: 0.75rem; color: #4b5563; margin-bottom: 0.5rem; letter-spacing: 2px;
+        }
+
+        .catalog-node {
+            font-family: var(--font-tech); font-size: 1.15rem; font-weight: 500; color: #9ca3af;
+            padding: 18px 24px; background: var(--bg-panel); border: 1px solid rgba(255,255,255,0.01);
+            cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s;
+        }
+
+        .catalog-node:hover {
+            color: #fff; border-color: var(--neon-purple); background: rgba(188, 19, 254, 0.02);
+        }
+
+        /* Desplegable Consolas */
+        .consoles-dropdown-panel { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; padding-left: 1rem; }
+        .consoles-dropdown-panel.show { max-height: 250px; margin-top: 0.6rem; margin-bottom: 0.6rem; }
+
+        .dropdown-sub-node {
+            font-family: var(--font-data); font-size: 0.88rem; color: #6b7280; padding: 12px 20px;
+            cursor: pointer; text-align: right; border-right: 2px solid transparent; transition: all 0.2s;
+        }
+        .dropdown-sub-node:hover { 
+            color: var(--telemetry-cyan); border-right-color: var(--telemetry-cyan); background: rgba(0, 191, 255, 0.02);
+        }
+
+        /* --- ARQUITECTURA DE VISTAS (SPA) --- */
+        .terminal-viewport { display: none; }
+        .terminal-viewport.active { display: block; animation: viewportRender 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        @keyframes viewportRender {
+            0% { opacity: 0; filter: blur(6px); transform: scale(0.995); }
+            100% { opacity: 1; filter: blur(0); transform: scale(1); }
+        }
+
+        /* --- LOBBY INTERFACE --- */
+        .welcome-header-box {
+            border-bottom: 1px solid var(--border-muted); padding-bottom: 3rem; margin-bottom: 4.5rem;
+        }
+
+        .welcome-header-box h1 {
+            font-size: 4rem; font-weight: 700; color: #fff; letter-spacing: -2px; line-height: 1.1;
+        }
+
+        /* Letras que cambian de color de forma lenta */
+        .slow-chroma-text {
+            font-family: var(--font-data); font-size: 0.95rem; font-weight: 500; text-transform: uppercase;
+            letter-spacing: 6px; margin-bottom: 2.5rem; display: flex; align-items: center; gap: 20px;
+            animation: slowTechnicalChroma 14s infinite ease-in-out;
+        }
+
+        @keyframes slowTechnicalChroma {
+            0% { color: var(--telemetry-cyan); }
+            33% { color: var(--neon-purple); }
+            66% { color: var(--system-green); }
+            100% { color: var(--telemetry-cyan); }
+        }
+
+        .slow-chroma-text::after {
+            content: ''; flex-grow: 1; height: 1px; background: linear-gradient(90deg, var(--border-muted), transparent);
+        }
+
+        /* LOBBY: LISTADO TENDENCIAS DESCENDENTE */
+        .telemetry-deck-container {
+            display: flex; flex-direction: column; gap: 2px;
+            background: var(--border-muted); border: 1px solid var(--border-muted);
+        }
+
+        .telemetry-row-module {
+            background: var(--bg-absolute); padding: 2.5rem;
+            display: grid; grid-template-columns: 120px 1fr 320px 200px; align-items: center; gap: 2.5rem;
+        }
+
+        .node-index-label { font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; font-weight: 500; }
+        .game-title-meta h3 { font-size: 1.8rem; font-weight: 600; color: #fff; }
+        .game-title-meta span { font-family: var(--font-data); font-size: 0.75rem; color: #6b7280; display: block; margin-top: 4px; }
+
+        /* Contenedores de Imagen */
+        .image-hardware-container {
+            width: 100%; height: 150px; background: var(--bg-panel);
+            border: 1px solid rgba(255,255,255,0.02); position: relative;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+
+        .image-hardware-container img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 2; }
+        .image-hardware-container img:not([src]), .image-hardware-container img[src=""] { opacity: 0; }
+        .image-code-placeholder { font-family: var(--font-data); font-size: 0.7rem; color: rgba(255,255,255,0.08); text-transform: uppercase; letter-spacing: 1px; text-align: center; z-index: 1; }
+
+        .action-value-box { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+        .price-tag { font-family: var(--font-data); font-size: 1.5rem; font-weight: 500; color: #fff; }
+        
+        .btn-industrial {
+            background: transparent; border: 1px solid #fff; color: #fff;
+            font-family: var(--font-tech); font-weight: 600; font-size: 0.85rem;
+            padding: 10px 24px; cursor: pointer; transition: all 0.2s; width: 100%; text-align: center;
+        }
+        .btn-industrial:hover { background: #fff; color: var(--bg-absolute); }
+
+        /* --- DISEÑO DE REJILLAS INTERNAS PARA 3 ELEMENTOS (CATÁLOGOS) --- */
+        .sub-viewport-frame {
+            border: 1px solid var(--border-muted); background: var(--bg-panel);
+            padding: 4.5rem; display: flex; flex-direction: column; gap: 3rem;
+        }
+
+        .sub-viewport-top {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            border-bottom: 1px solid var(--border-muted); padding-bottom: 2.5rem;
+        }
+
+        .sub-viewport-top h2 { font-size: 2.5rem; font-weight: 700; color: #fff; }
+
+        .btn-return-lobby {
+            background: transparent; border: 1px solid var(--border-muted); color: var(--telemetry-cyan);
+            font-family: var(--font-data); font-size: 0.75rem; padding: 10px 20px; cursor: pointer;
+        }
+        .btn-return-lobby:hover { background: rgba(0, 191, 255, 0.05); border-color: var(--telemetry-cyan); }
+
+        /* Módulos de Rejilla de 3 Columnas */
+        .catalog-three-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem;
+        }
+
+        .product-module-card {
+            background: var(--bg-absolute); border: 1px solid rgba(255,255,255,0.03); padding: 2rem;
+            display: flex; flex-direction: column; justify-content: space-between; min-height: 400px;
+        }
+
+        .product-module-card h4 { font-size: 1.4rem; color: #fff; font-weight: 600; margin-bottom: 0.5rem; }
+
+        /* RESPONSIVIDAD */
+        @media (max-width: 1100px) {
+            .telemetry-row-module { grid-template-columns: 1fr 1fr; gap: 2rem; }
+            .catalog-three-grid { grid-template-columns: 1fr; }
+            .action-value-box { align-items: flex-start; }
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 0 2rem; }
+            #hud-frame { padding: 120px 1.5rem 2rem 1.5rem; }
+            .welcome-header-box h1 { font-size: 2.5rem; }
+            .catalog-sidebar { width: 100%; top: 85px; }
+            .telemetry-row-module { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem; }
+            .sub-viewport-frame { padding: 2rem; }
+            .sub-viewport-top { flex-direction: column; gap: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand-container" onclick="appNavigate('lobby')">
+            <div class="brand-title">GAMER<span>HUB</span></div>
+            <div class="system-status">SYS_STATUS_ACTIVE</div>
+        </div>
+        <div class="catalog-trigger" id="sidebarTrigger">
+            <div class="trigger-line"></div>
+            <div class="trigger-line"></div>
+        </div>
+    </header>
+
+    <nav class="catalog-sidebar" id="sidebarMenu">
+        <div class="sidebar-meta-text">// SYSTEM INDEX NAVIGATION</div>
+        <div class="catalog-node" onclick="appNavigate('lobby')">LOBBY_INTERFACE</div>
+        
+        <div>
+            <div class="catalog-node" id="dropdownTrigger">CONSOLAS <span style="font-size:0.8rem;">[+]</span></div>
+            <div class="consoles-dropdown-panel" id="dropdownPanel">
+                <div class="dropdown-sub-node" onclick="appNavigate('playstation')">PLAYSTATION</div>
+                <div class="dropdown-sub-node" onclick="appNavigate('xbox')">XBOX</div>
+                <div class="dropdown-sub-node" onclick="appNavigate('nintendo')">NINTENDO</div>
+            </div>
+        </div>
+
+        <div class="catalog-node" onclick="appNavigate('videojuegos')">VIDEO JUEGOS</div>
+        <div class="catalog-node" onclick="appNavigate('accesorios')">ACCESORIOS GAMERS</div>
+        <div class="catalog-node" onclick="appNavigate('merch')">MERCH</div>
+    </nav>
+
+    <main id="hud-frame">
+
+        <section id="lobby" class="terminal-viewport active">
+            <div class="welcome-header-box">
+                <h1>Bienvenidos a GamerHUB</h1>
+            </div>
+
+            <div class="slow-chroma-text">juegos en tendencia</div>
+
+            <div class="telemetry-deck-container">
+                
+                <div class="telemetry-row-module">
+                    <div class="node-index-label">SLOT_REF // 04</div>
+                    <div class="game-title-meta">
+                        <h3>Crash Bandicoot</h3>
+                        <span>ID_CATALOG: JUEGO 4#</span>
+                    </div>
+                    <div class="image-hardware-container">
+                        <img src="five.webp" alt="Crash Bandicoot">
+                        <div class="image-code-placeholder">[ CRASH BANDICOOT IMAGE SOURCE CODE ]</div>
+                    </div>
+                    <div class="action-value-box">
+                        <span class="price-tag">$39.99</span>
+                        <button class="btn-industrial">ADQUIRIR</button>
+                    </div>
+                </div>
+
+                <div class="telemetry-row-module">
+                    <div class="node-index-label">SLOT_REF // 03</div>
+                    <div class="game-title-meta">
+                        <h3>Mario Kart 9</h3>
+                        <span>ID_CATALOG: JUEGO 3#</span>
+                    </div>
+                    <div class="image-hardware-container">
+                        <img src="five.webp" alt="Mario Kart 9">
+                        <div class="image-code-placeholder">[ MARIO KART 9 IMAGE SOURCE CODE ]</div>
+                    </div>
+                    <div class="action-value-box">
+                        <span class="price-tag">$59.99</span>
+                        <button class="btn-industrial">ADQUIRIR</button>
+                    </div>
+                </div>
+
+                <div class="telemetry-row-module">
+                    <div class="node-index-label">SLOT_REF // 02</div>
+                    <div class="game-title-meta">
+                        <h3>Call of Duty Modern Warfare 4</h3>
+                        <span>ID_CATALOG: JUEGO 2#</span>
+                    </div>
+                    <div class="image-hardware-container">
+                        <img src="" alt="Call of Duty Modern Warfare 4">
+                        <div class="image-code-placeholder">[ COD MW 4 IMAGE SOURCE CODE ]</div>
+                    </div>
+                    <div class="action-value-box">
+                        <span class="price-tag">$59.99</span>
+                        <button class="btn-industrial">ADQUIRIR</button>
+                    </div>
+                </div>
+
+                <div class="telemetry-row-module" style="border-left: 2px solid var(--neon-purple);">
+                    <div class="node-index-label" style="color: var(--neon-purple);">PRIORITY_01</div>
+                    <div class="game-title-meta">
+                        <h3>GTA 6</h3>
+                        <span>ID_CATALOG: JUEGO 1#</span>
+                    </div>
+                    <div class="image-hardware-container">
+                        <img src="" alt="GTA 6">
+                        <div class="image-code-placeholder">[ GTA 6 IMAGE SOURCE CODE ]</div>
+                    </div>
+                    <div class="action-value-box">
+                        <span class="price-tag" style="color: var(--system-green);">$69.99</span>
+                        <button class="btn-industrial" style="border-color: var(--neon-purple); color: var(--neon-purple);">PRE-ORDENAR</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="playstation" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>PlayStation Ecosystem</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">SONY_HARDWARE_NODES</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+                
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Play 3</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">LEGACY SYSTEM</span>
+                        </div>
+                        <div class="PlayStation">
+                            <img src="Sony-PlayStation-4-Slim-1TB-Gaming-Console-Black-3002189_20ddf697-5b4b-4323-ae66-be23d899d5ee.a5b0db1eecb5e3d49379f3148e69506b.avif" alt="Play 3">
+                            <div class="image-code-placeholder">[ PLAY 3 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$149.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Play 4</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">STABLE CORE</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="play 5.png" alt="Play 4">
+                            <div class="image-code-placeholder">[ PLAY 4 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$249.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card" style="border-color: var(--telemetry-cyan);">
+                        <div>
+                            <h4>Play 5 pro</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color: var(--telemetry-cyan);">NEXT GEN PREMIUM</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="play 5.png" alt="Play 5 pro">
+                            <div class="image-code-placeholder">[ PLAY 5 PRO IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$699.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="xbox" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>Xbox Framework</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">MICROSOFT_HARDWARE_NODES</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Xbox 360</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">LEGACY ARCHITECTURE</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="xbox one.jpg" alt="Xbox 360">
+                            <div class="image-code-placeholder">[ XBOX 360 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$119.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Xbox 1</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">VINTAGE ONE</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="xbox one.jpg" alt="Xbox 1">
+                            <div class="image-code-placeholder">[ XBOX 1 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$199.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card" style="border-color: var(--system-green);">
+                        <div>
+                            <h4>Xbox series s</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color: var(--system-green);">CURRENT CORE ARCH</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="xbox one.jpg" alt="Xbox series s">
+                            <div class="image-code-placeholder">[ XBOX SERIES S IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$299.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="nintendo" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>Nintendo Matrix</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">NINTENDO_HARDWARE_NODES</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Wii</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">MOTION PROTOCOL</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="five.webp" alt="Wii">
+                            <div class="image-code-placeholder">[ WII IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$89.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Swicht 1</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">HYBRID CORE V1</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="series s.webp" alt="Swicht 1">
+                            <div class="image-code-placeholder">[ SWICHT 1 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$279.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card" style="border-color: var(--neon-purple);">
+                        <div>
+                            <h4>Swicht 2</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color: var(--neon-purple);">UNRELEASED MATRIX</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="Swicht 2">
+                            <div class="image-code-placeholder">[ SWICHT 2 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$399.99</span><button class="btn-industrial">PRE-ORDENAR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="videojuegos" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>Software Catalog</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">ACTIVE_SOFTWARE_TITLES</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>ufc 6</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">COMBAT SIMULATION</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="ufc 6">
+                            <div class="image-code-placeholder">[ UFC 6 IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$59.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>minecraf</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">SANDBOX MATRIX</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="minecraf">
+                            <div class="image-code-placeholder">[ MINECRAF IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$29.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>doom</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">FPS ARCHIVE</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="doom">
+                            <div class="image-code-placeholder">[ DOOM IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$19.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="accesorios" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>Accesorios Gamers</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">PERIPHERAL_TACTICAL_HARDWARE</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Audifonos</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">SPATIAL AUDIO HUD</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="Audifonos">
+                            <div class="image-code-placeholder">[ AUDIFONOS IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$129.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>teclado</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">MECHANICAL HOT-SWAP</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="teclado">
+                            <div class="image-code-placeholder">[ TECLADO IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$149.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>mouse</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">OPTICAL ULTRA-LIGHT</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="mouse">
+                            <div class="image-code-placeholder">[ MOUSE IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$79.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="merch" class="terminal-viewport">
+            <div class="sub-viewport-frame">
+                <div class="sub-viewport-top">
+                    <div>
+                        <h2>Merch Drop</h2>
+                        <p style="font-family: var(--font-data); font-size: 0.8rem; color: #4b5563; margin-top: 4px;">LIMITED_SUPPLY_DROPS</p>
+                    </div>
+                    <button class="btn-return-lobby" onclick="appNavigate('lobby')">VOLVER AL LOBBY</button>
+                </div>
+
+                <div class="catalog-three-grid">
+                    <div class="product-module-card">
+                        <div>
+                            <h4>Camisa de mario</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">FABRIC DROP 01</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="Camisa de mario">
+                            <div class="image-code-placeholder">[ CAMISA DE MARIO IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$34.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>jueguete de Call of duty</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">SCALE REPLICA MODEL</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="jueguete de Call of duty">
+                            <div class="image-code-placeholder">[ JUEGUETE DE COD IMAGE SOURCE CODE ]</div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$49.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                    <div class="product-module-card">
+                        <div>
+                            <h4>peluche de five nights of freedy</h4>
+                            <span style="font-family: var(--font-data); font-size:0.75rem; color:#6b7280;">COLLECTIBLE PLUSH</span>
+                        </div>
+                        <div class="image-hardware-container">
+                            <img src="" alt="f">
+                            <div class="image-code-placeholder"></div>
+                        </div>
+                        <div class="action-value-box"><span class="price-tag">$24.99</span><button class="btn-industrial">ADQUIRIR</button></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const sidebarTrigger = document.getElementById('sidebarTrigger');
+        const sidebarMenu = document.getElementById('sidebarMenu');
+        const dropdownTrigger = document.getElementById('dropdownTrigger');
+        const dropdownPanel = document.getElementById('dropdownPanel');
+        const terminalViewports = document.querySelectorAll('.terminal-viewport');
+
+        // Sistema de transporte instantáneo entre módulos
+        function appNavigate(targetViewportId) {
+            terminalViewports.forEach(view => view.classList.remove('active'));
+            
+            const activeViewport = document.getElementById(targetViewportId);
+            if(activeViewport) {
+                activeViewport.classList.add('active');
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+            closeSidebar();
+        }
+
+        // Interruptores de control lateral
+        sidebarTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sidebarTrigger.classList.toggle('active');
+            sidebarMenu.classList.toggle('open');
+        });
+
+        function closeSidebar() {
+            sidebarTrigger.classList.remove('active');
+            sidebarMenu.classList.remove('open');
+        }
+
+        dropdownTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdownPanel.classList.toggle('show');
+            dropdownTrigger.querySelector('span').innerText = dropdownPanel.classList.contains('show') ? "[-]" : "[+]";
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!sidebarMenu.contains(e.target) && !sidebarTrigger.contains(e.target)) {
+                closeSidebar();
+            }
+        });
+    </script>
+</body>
+</html>
